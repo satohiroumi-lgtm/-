@@ -10,6 +10,20 @@ body {
   background: #fef6ff;
 }
 
+.input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  color: #111827;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.input:focus {
+  border-color: #c026d3;
+}
+
 @keyframes float {
   0%, 100% {
     transform: translateY(0);

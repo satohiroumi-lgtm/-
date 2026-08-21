@@ -1,38 +1,18 @@
-import { useState } from "react";
-import Landing from "./components/Landing";
-import Quiz from "./components/Quiz";
-import Result from "./components/Result";
-import { computeType } from "./utils/scoring";
-import type { Answers } from "./utils/scoring";
-import type { TypeCode } from "./data/types";
-
-type Screen = "landing" | "quiz" | "result";
+import { HashRouter, Routes, Route } from "react-router-dom";
+import StudentFlow from "./components/StudentFlow";
+import AdminLogin from "./components/admin/AdminLogin";
+import AdminDashboard from "./components/admin/AdminDashboard";
 
 function App() {
-  const [screen, setScreen] = useState<Screen>("landing");
-  const [typeCode, setTypeCode] = useState<TypeCode | null>(null);
-
-  function handleComplete(answers: Answers) {
-    setTypeCode(computeType(answers));
-    setScreen("result");
-    window.scrollTo({ top: 0 });
-  }
-
-  function handleRetake() {
-    setTypeCode(null);
-    setScreen("landing");
-    window.scrollTo({ top: 0 });
-  }
-
-  if (screen === "quiz") {
-    return <Quiz onComplete={handleComplete} />;
-  }
-
-  if (screen === "result" && typeCode) {
-    return <Result typeCode={typeCode} onRetake={handleRetake} />;
-  }
-
-  return <Landing onStart={() => setScreen("quiz")} />;
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<StudentFlow />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+      </Routes>
+    </HashRouter>
+  );
 }
 
 export default App;
