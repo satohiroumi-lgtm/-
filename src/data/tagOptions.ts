@@ -6,14 +6,7 @@ export interface TagOption {
   highRetention?: boolean;
 }
 
-export const PLATFORMS: Platform[] = [
-  "YouTubeショート",
-  "YouTube長尺",
-  "TikTok",
-  "Instagramリール",
-  "X(旧Twitter)動画",
-  "その他",
-];
+export const PLATFORMS: Platform[] = ["YouTubeショート", "YouTube長尺"];
 
 export const HOOK_TYPES: TagOption[] = [
   { label: "疑問提起型", tip: "「なぜ○○なのか?」で視聴者の答えを知りたい欲求を刺激する" },

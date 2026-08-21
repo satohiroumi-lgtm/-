@@ -1,10 +1,4 @@
-export type Platform =
-  | "YouTubeショート"
-  | "YouTube長尺"
-  | "TikTok"
-  | "Instagramリール"
-  | "X(旧Twitter)動画"
-  | "その他";
+export type Platform = "YouTubeショート" | "YouTube長尺";
 
 export interface ViralVideo {
   id: string;
@@ -16,7 +10,8 @@ export interface ViralVideo {
   views: number;
   likes: number;
   comments: number;
-  saves: number;
+  channelTitle: string;
+  thumbnailUrl: string;
   hookTypes: string[];
   hookText: string;
   structureType: string;

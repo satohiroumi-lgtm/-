@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { GenerateInput, GeneratedPlan, ViralVideo } from "./types";
-import { loadVideos, saveVideos } from "./lib/storage";
+import { loadVideos, loadYoutubeApiKey, saveVideos, saveYoutubeApiKey } from "./lib/storage";
 import { computeAnalysisReport } from "./utils/analysis";
 import { generatePlans } from "./utils/promptGenerator";
 import TabNav from "./components/TabNav";
+import ApiKeySettings from "./components/ApiKeySettings";
 import VideoForm from "./components/VideoForm";
 import VideoList from "./components/VideoList";
 import AnalysisSheet from "./components/AnalysisSheet";
@@ -29,6 +30,12 @@ function App() {
   const [videos, setVideos] = useState<ViralVideo[]>(() => loadVideos());
   const [editingVideo, setEditingVideo] = useState<ViralVideo | null>(null);
   const [plans, setPlans] = useState<GeneratedPlan[]>([]);
+  const [apiKey, setApiKey] = useState(() => loadYoutubeApiKey());
+
+  const handleSaveApiKey = (key: string) => {
+    setApiKey(key);
+    saveYoutubeApiKey(key);
+  };
 
   useEffect(() => {
     saveVideos(videos);
@@ -59,7 +66,7 @@ function App() {
         <div className="mx-auto max-w-5xl">
           <h1 className="text-2xl font-bold">バズタネ</h1>
           <p className="mt-1 text-sm text-fuchsia-100">
-            バズった動画を分析して「伸びる要素」を抽出し、指定ジャンルで100万回再生を狙える企画・プロンプトを作成します。
+            バズったYouTube動画のURLを入れるだけで指標を自動取得・分析し、「伸びる要素」を抽出して、指定ジャンルで100万回再生を狙える企画・プロンプトを作成します。
           </p>
         </div>
       </header>
@@ -69,10 +76,12 @@ function App() {
 
         {activeTab === "register" && (
           <div className="space-y-5">
+            <ApiKeySettings apiKey={apiKey} onSave={handleSaveApiKey} />
             <VideoForm
               onSubmit={handleAddOrUpdate}
               editingVideo={editingVideo}
               onCancelEdit={() => setEditingVideo(null)}
+              apiKey={apiKey}
             />
             <VideoList videos={videos} onEdit={setEditingVideo} onDelete={handleDelete} />
           </div>

@@ -22,8 +22,7 @@ function pickTop(labels: string[], fallback: string[], count: number): string[] 
 }
 
 function aspectRatioFor(platform: Platform): string {
-  if (platform === "YouTube長尺" || platform === "X(旧Twitter)動画") return "16:9(横型)";
-  return "9:16(縦型ショート)";
+  return platform === "YouTube長尺" ? "16:9(横型)" : "9:16(縦型ショート)";
 }
 
 const TITLE_TEMPLATES: ((genre: string, hook: string) => string)[] = [

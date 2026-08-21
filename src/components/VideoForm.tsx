@@ -10,12 +10,14 @@ import {
   SOUND_TYPES,
   STRUCTURE_TYPES,
 } from "../data/tagOptions";
+import { fetchYoutubeVideoData } from "../lib/youtube";
 import TagCheckboxGroup from "./TagCheckboxGroup";
 
 interface Props {
   onSubmit: (video: ViralVideo) => void;
   editingVideo: ViralVideo | null;
   onCancelEdit: () => void;
+  apiKey: string;
 }
 
 const emptyForm = {
@@ -27,7 +29,8 @@ const emptyForm = {
   views: 0,
   likes: 0,
   comments: 0,
-  saves: 0,
+  channelTitle: "",
+  thumbnailUrl: "",
   hookTypes: [] as string[],
   hookText: "",
   structureType: "",
@@ -46,9 +49,11 @@ function toFormState(video: ViralVideo | null): FormState {
   return rest;
 }
 
-export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Props) {
+export default function VideoForm({ onSubmit, editingVideo, onCancelEdit, apiKey }: Props) {
   const [form, setForm] = useState<FormState>(() => toFormState(editingVideo));
   const [key, setKey] = useState(editingVideo?.id ?? "new");
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState("");
 
   if (editingVideo && editingVideo.id !== key) {
     setForm(toFormState(editingVideo));
@@ -57,6 +62,37 @@ export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Prop
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleFetch = async () => {
+    setFetchError("");
+    if (!apiKey) {
+      setFetchError("YouTube Data APIキーが未設定です。上の設定欄でキーを保存してください。");
+      return;
+    }
+    if (!form.url.trim()) {
+      setFetchError("YouTubeのURLを入力してください。");
+      return;
+    }
+    setFetching(true);
+    try {
+      const data = await fetchYoutubeVideoData(apiKey, form.url);
+      setForm((prev) => ({
+        ...prev,
+        title: data.title,
+        durationSec: data.durationSec,
+        views: data.views,
+        likes: data.likes,
+        comments: data.comments,
+        channelTitle: data.channelTitle,
+        thumbnailUrl: data.thumbnailUrl,
+        platform: data.platform,
+      }));
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : "取得中にエラーが発生しました。");
+    } finally {
+      setFetching(false);
+    }
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -76,6 +112,40 @@ export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Prop
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl bg-white p-5 shadow-sm">
+      <div>
+        <span className="mb-1 block text-sm font-medium text-gray-700">YouTube動画のURL *</span>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            className="input"
+            value={form.url}
+            onChange={(e) => update("url", e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=... または https://youtu.be/..."
+          />
+          <button
+            type="button"
+            onClick={handleFetch}
+            disabled={fetching}
+            className="shrink-0 rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
+          >
+            {fetching ? "取得中..." : "情報を取得"}
+          </button>
+        </div>
+        {fetchError && <p className="mt-1 text-xs text-red-600">{fetchError}</p>}
+        <p className="mt-1 text-xs text-gray-400">
+          再生数・いいね数・コメント数・動画尺・タイトルはURLから自動取得されます。取得後も手動で修正できます。
+        </p>
+      </div>
+
+      {form.thumbnailUrl && (
+        <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+          <img src={form.thumbnailUrl} alt="" className="h-16 w-28 rounded-lg object-cover" />
+          <div className="text-xs text-gray-600">
+            <p className="font-semibold text-gray-800">{form.channelTitle}</p>
+            <p>{form.platform}</p>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-700">タイトル *</span>
@@ -88,29 +158,6 @@ export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Prop
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">参考URL(任意)</span>
-          <input
-            className="input"
-            value={form.url}
-            onChange={(e) => update("url", e.target.value)}
-            placeholder="https://..."
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">プラットフォーム</span>
-          <select
-            className="input"
-            value={form.platform}
-            onChange={(e) => update("platform", e.target.value as Platform)}
-          >
-            {PLATFORMS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-700">ジャンル *</span>
           <input
             className="input"
@@ -120,6 +167,25 @@ export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Prop
             required
           />
         </label>
+        <div className="block">
+          <span className="mb-1 block text-sm font-medium text-gray-700">種別</span>
+          <div className="flex gap-2">
+            {PLATFORMS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => update("platform", p)}
+                className={`rounded-xl border px-3 py-2 text-sm font-medium ${
+                  form.platform === p
+                    ? "border-fuchsia-500 bg-fuchsia-500 text-white"
+                    : "border-gray-300 bg-white text-gray-600"
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-700">動画尺(秒)</span>
           <input
@@ -158,16 +224,6 @@ export default function VideoForm({ onSubmit, editingVideo, onCancelEdit }: Prop
             className="input"
             value={form.comments}
             onChange={(e) => update("comments", Number(e.target.value))}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-700">保存数</span>
-          <input
-            type="number"
-            min={0}
-            className="input"
-            value={form.saves}
-            onChange={(e) => update("saves", Number(e.target.value))}
           />
         </label>
       </div>

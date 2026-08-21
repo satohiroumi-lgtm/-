@@ -25,11 +25,22 @@ export default function VideoList({ videos, onEdit, onDelete }: Props) {
         return (
           <div key={video.id} className="rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold text-gray-900">{video.title}</p>
-                <p className="text-xs text-gray-500">
-                  {video.platform} ・ {video.genre} ・ {video.durationSec}秒 ・ {video.views.toLocaleString()}回再生
-                </p>
+              <div className="flex items-start gap-3">
+                {video.thumbnailUrl && (
+                  <img
+                    src={video.thumbnailUrl}
+                    alt=""
+                    className="h-12 w-20 shrink-0 rounded-lg object-cover"
+                  />
+                )}
+                <div>
+                  <p className="font-semibold text-gray-900">{video.title}</p>
+                  <p className="text-xs text-gray-500">
+                    {video.platform} ・ {video.genre} ・ {video.durationSec}秒 ・{" "}
+                    {video.views.toLocaleString()}回再生
+                    {video.channelTitle && ` ・ ${video.channelTitle}`}
+                  </p>
+                </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span className="rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-700">
