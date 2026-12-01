@@ -6,7 +6,7 @@
  * を見出し名で探して読み取り、CDインターン生連携シートに反映する。
  *
  * 反映先：
- *   ・学生進捗管理 …… A列に学生名、D列に「・企業名（フェーズ）」、F列に各社の所感メモを自動記入
+ *   ・学生進捗管理 …… A列に学生名、D列に「・企業名（フェーズ）」、F列に所感メモの更新分を日付付きで追記
  *   ・選考状況一覧（自動） …… 学生×企業ごとの詳細（判定根拠・最新メモ）
  *
  * ※CD生がスクリプトを書き換えられないよう、連携シートに紐づけず
@@ -37,7 +37,7 @@ const CONFIG = {
   PROGRESS_FIRST_DATA_ROW: 2, // 学生進捗管理のデータ開始行
   PROGRESS_NAME_COL: 1,       // A列：対象学生名
   PROGRESS_STATUS_COL: 4,     // D列：選考進捗企業名一覧
-  PROGRESS_MEMO_COL: 6,       // F列：回収情報 ← 各社の所感メモ
+  PROGRESS_MEMO_COL: 6,       // F列：回収情報 ← 所感メモの更新分を日付付きで上に追記（消さない）
   CELL_MAX: 45000,            // セルの文字数上限(50,000)に対する安全値
 
   MEMO_SNIPPET_MAX: 500,      // 一覧タブに載せる最新メモの最大文字数
@@ -133,7 +133,8 @@ function syncAll() {
       if (!prev) xSince = r.phase ? '追跡開始前' : '';
       else if (prev.x !== r.phase) xSince = r.phase ? today : '';
       else xSince = prev.since;
-      state[key] = { x: r.phase, since: xSince };
+      const prevMemo = prev ? prev.memo : '';
+      state[key] = { x: r.phase, since: xSince, memo: prevMemo };
 
       const judged = judgeStatus({
         phase: r.phase,
@@ -145,14 +146,34 @@ function syncAll() {
       });
       if (!judged) return; // フェーズもメモの手がかりもない学生は載せない
 
-      details.push({ student: r.name, company: companyName, judged, phase: r.phase, xSince, memo: r.memo, bc: r.bc });
+      // 所感メモが前回から変わっていれば、増えた部分を「追記分」として持つ
+      const memoAdded = r.memo && r.memo !== prevMemo ? memoAddition(prevMemo, r.memo) : '';
+      state[key].memo = r.memo || prevMemo; // 学生進捗管理に載せた学生だけ記録を進める
+
+      details.push({ student: r.name, company: companyName, judged, phase: r.phase, xSince, memo: r.memo, bc: r.bc, memoAdded });
     });
   });
-  writeState_(stateSheet, state);
 
-  // ---- 4. 書き込み ----
+  // ---- 4. 書き込み（シートへの書き込みが成功してから記録を保存する） ----
   writeDetail_(ss, details, now);
-  writeProgress_(ss, details);
+  writeProgress_(ss, details, today);
+  writeState_(stateSheet, state);
+}
+
+/**
+ * 所感メモの「前回から増えた部分」を返す。
+ * 個社シートのメモは新しい記録を上に足していく書き方なので、
+ * 新しいメモの末尾が前回のメモと一致していれば、上に足された部分だけを返す。
+ * 途中が書き換えられていた場合は、新しいメモ全文を返す。
+ */
+function memoAddition(prevMemo, newMemo) {
+  const prev = String(prevMemo || '').trim();
+  const next = String(newMemo || '').trim();
+  if (!prev) return next;
+  if (next.length > prev.length && next.slice(-prev.length) === prev) {
+    return next.slice(0, next.length - prev.length).trim();
+  }
+  return next;
 }
 
 // ============================================================
@@ -401,7 +422,7 @@ function writeDetail_(ss, details, now) {
   if (rows.length) sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
 }
 
-function writeProgress_(ss, details) {
+function writeProgress_(ss, details, today) {
   const sheet = ss.getSheetByName(CONFIG.PROGRESS_TAB);
   if (!sheet) throw new Error('「' + CONFIG.PROGRESS_TAB + '」タブがありません');
 
@@ -421,15 +442,20 @@ function writeProgress_(ss, details) {
     .sort((a, b) => rankOf(b) - rankOf(a))
     .map(d => '・' + d.company + '（' + d.judged.display + '）')
     .join('\n');
-  // F列：各社の所感メモを「【企業名】」見出し付きで並べる（D列と同じ順）
-  const memoOf = name => {
-    const s = byStudent[name]
-      .slice()
-      .sort((a, b) => rankOf(b) - rankOf(a))
-      .filter(d => d.memo)
-      .map(d => '【' + d.company + '】\n' + d.memo)
-      .join('\n\n');
-    return s.length > CONFIG.CELL_MAX ? s.slice(0, CONFIG.CELL_MAX) + '\n…（文字数上限のため省略）' : s;
+  // F列：所感メモが変わった企業だけ「■日付 更新【企業名】」を付けて、既存の記録の上に追記する（消さない）
+  const memoEntriesOf = name => byStudent[name]
+    .slice()
+    .sort((a, b) => rankOf(b) - rankOf(a))
+    .filter(d => d.memoAdded)
+    .map(d => '■' + today + ' 更新【' + d.company + '】\n' + d.memoAdded)
+    .join('\n\n');
+  const prependMemo = (name, current) => {
+    const add = memoEntriesOf(name);
+    if (!add) return null; // 変更なし → F列は触らない
+    const merged = current ? add + '\n\n' + current : add;
+    if (merged.length <= CONFIG.CELL_MAX) return merged;
+    // セルの文字数上限を超える場合のみ、一番古い（下の）部分を切る
+    return merged.slice(0, CONFIG.CELL_MAX) + '\n…（文字数上限のため古い記録を省略。全履歴はバックアップタブ・個社シート参照）';
   };
 
   const first = CONFIG.PROGRESS_FIRST_DATA_ROW;
@@ -442,7 +468,9 @@ function writeProgress_(ss, details) {
   names.forEach((n, i) => {
     if (!n || !byStudent[n]) return;
     sheet.getRange(first + i, CONFIG.PROGRESS_STATUS_COL).setValue(textOf(n));
-    sheet.getRange(first + i, CONFIG.PROGRESS_MEMO_COL).setValue(memoOf(n));
+    const memoCell = sheet.getRange(first + i, CONFIG.PROGRESS_MEMO_COL);
+    const merged = prependMemo(n, String(memoCell.getValue() || ''));
+    if (merged !== null) memoCell.setValue(merged);
     done[n] = true;
   });
 
@@ -457,7 +485,7 @@ function writeProgress_(ss, details) {
       const row = new Array(width).fill('');
       row[CONFIG.PROGRESS_NAME_COL - 1] = n;
       row[CONFIG.PROGRESS_STATUS_COL - 1] = textOf(n);
-      row[CONFIG.PROGRESS_MEMO_COL - 1] = memoOf(n);
+      row[CONFIG.PROGRESS_MEMO_COL - 1] = prependMemo(n, '') || '';
       return row;
     });
     // 追加先に何か書かれていないか確認してから書く
@@ -500,7 +528,7 @@ function getOrCreateStateSheet_(ss) {
   let sheet = ss.getSheetByName(CONFIG.STATE_TAB);
   if (!sheet) {
     sheet = ss.insertSheet(CONFIG.STATE_TAB);
-    sheet.getRange(1, 1, 1, 3).setValues([['企業|学生', '選考フェーズ欄の値', 'この値になった日']]);
+    sheet.getRange(1, 1, 1, 4).setValues([['企業|学生', '選考フェーズ欄の値', 'この値になった日', '前回の所感メモ']]);
   }
   return sheet;
 }
@@ -508,17 +536,17 @@ function getOrCreateStateSheet_(ss) {
 function readState_(sheet) {
   const state = {};
   if (sheet.getLastRow() < 2) return state;
-  sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getDisplayValues().forEach(([k, x, since]) => {
-    if (k) state[k] = { x, since };
+  sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getDisplayValues().forEach(([k, x, since, memo]) => {
+    if (k) state[k] = { x, since, memo: memo || '' };
   });
   return state;
 }
 
 function writeState_(sheet, state) {
-  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).clearContent();
-  const rows = Object.keys(state).map(k => [k, state[k].x, state[k].since]);
+  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).clearContent();
+  const rows = Object.keys(state).map(k => [k, state[k].x, state[k].since, state[k].memo || '']);
   if (rows.length) {
-    const range = sheet.getRange(2, 1, rows.length, 3);
+    const range = sheet.getRange(2, 1, rows.length, 4);
     range.setNumberFormat('@'); // 日付が自動変換されないよう文字列で保存
     range.setValues(rows);
   }
@@ -534,5 +562,5 @@ function protectSheet_(sheet, description) {
 
 // Node でのテスト用（GAS では無視される）
 if (typeof module !== 'undefined') {
-  module.exports = { parseSourceValues, classifyText, latestBlock, judgeStatus, companyNameFromTitle, normName, CONFIG };
+  module.exports = { memoAddition, parseSourceValues, classifyText, latestBlock, judgeStatus, companyNameFromTitle, normName, CONFIG };
 }
