@@ -26,12 +26,13 @@ const CONFIG = {
 
   SOURCE_TAB: '【選考管理】イベント接触学生',
   HEADER_SEARCH_ROWS: 10, // 見出し行（通常4行目）を探す範囲
+  // 見出し名の候補。左から順に探し、[ ] 内に複数ある場合は見つかった列をすべてつなげる
   HEADERS: {
-    last: '苗字',
-    first: '名前',
-    phase: '選考フェーズ',
-    memo: '所感メモ',
-    bc: 'BCメモ',
+    last: [['苗字']],
+    first: [['名前']],
+    phase: [['選考フェーズ']],
+    memo: [['所感メモ'], ['メモ']],              // うるる：「メモ」
+    bc: [['BCメモ'], ['最新メモ', 'BC過去メモ']],  // AllAds：「最新メモ」「BC過去メモ」
   },
 
   PROGRESS_FIRST_DATA_ROW: 2, // 学生進捗管理のデータ開始行
@@ -102,7 +103,9 @@ function syncAll() {
       const src = SpreadsheetApp.openByUrl(url);
       const companyName = String(nameCell || '').trim() || companyNameFromTitle(src.getName());
       nameCol[idx] = [companyName];
-      const sheet = src.getSheetByName(CONFIG.SOURCE_TAB);
+      // 「⭐【選考管理】イベント接触学生」のように前後に文字が付いていても拾う
+      const sheet = src.getSheetByName(CONFIG.SOURCE_TAB)
+        || src.getSheets().find(sh => sh.getName().indexOf(CONFIG.SOURCE_TAB) !== -1);
       if (!sheet) throw new Error('タブ「' + CONFIG.SOURCE_TAB + '」が見つかりません');
       const values = sheet.getDataRange().getDisplayValues();
       const parsed = parseSourceValues(values);
@@ -188,19 +191,29 @@ function memoAddition(prevMemo, newMemo) {
 function parseSourceValues(values) {
   const H = CONFIG.HEADERS;
   let headerRow = -1;
-  let col = {};
+  const cols = {}; // key -> 列番号の配列
   for (let i = 0; i < Math.min(values.length, CONFIG.HEADER_SEARCH_ROWS); i++) {
     const normalized = values[i].map(normHeader);
-    if (normalized.indexOf(normHeader(H.phase)) !== -1 && normalized.indexOf(normHeader(H.last)) !== -1) {
+    const find = alts => {
+      for (const group of alts) {
+        const idx = group.map(h => normalized.indexOf(normHeader(h))).filter(x => x !== -1);
+        if (idx.length) return idx;
+      }
+      return [];
+    };
+    if (find(H.phase).length && find(H.last).length) {
       headerRow = i;
-      Object.keys(H).forEach(k => { col[k] = normalized.indexOf(normHeader(H[k])); });
+      Object.keys(H).forEach(k => { cols[k] = find(H[k]); });
       break;
     }
   }
   if (headerRow === -1) throw new Error('見出し行（「苗字」「選考フェーズ」）が見つかりません');
 
-  const missing = Object.keys(H).filter(k => col[k] === -1).map(k => H[k]);
-  const get = (row, k) => (col[k] === -1 ? '' : String(row[col[k]] == null ? '' : row[col[k]]).trim());
+  const missing = Object.keys(H).filter(k => !cols[k].length).map(k => H[k][0][0]);
+  const get = (row, k) => cols[k]
+    .map(c => String(row[c] == null ? '' : row[c]).trim())
+    .filter(v => v)
+    .join('\n\n');
 
   const byName = {};
   for (let i = headerRow + 1; i < values.length; i++) {
@@ -236,10 +249,10 @@ function companyNameFromTitle(title) {
 const STAGES = [
   { rank: 10, label: '面談', re: /カジュアル面談|面談/ },
   { rank: 20, label: '説明会', re: /説明会/ },
-  { rank: 30, label: '1次面接', re: /(?:1|１|一)次(?!確認)/ },
+  { rank: 30, label: '1次選考', re: /(?:1|１|一)次(?!確認)/ },
   { rank: 40, label: '責任者面接', re: /責任者面接|部長面接|部門面接|人事面接/ },
-  { rank: 50, label: '2次面接', re: /(?:2|２|二)次(?!確認)/ },
-  { rank: 60, label: '3次面接', re: /(?:3|３|三)次(?!確認)/ },
+  { rank: 50, label: '2次選考', re: /(?:2|２|二)次(?!確認)/ },
+  { rank: 60, label: '3次選考', re: /(?:3|３|三)次(?!確認)/ },
   { rank: 70, label: '役員面接', re: /役員面接/ },
   { rank: 80, label: '最終面接', re: /最終/ },
   { rank: 90, label: '内定', re: /内々?定/ },
@@ -394,6 +407,9 @@ function judgeStatus(p) {
     conflict = m.rank > xCls.rank; // メモの方が先に進んでいる＝欄が古い可能性（欄の方が先なら先方更新とみなす）
   }
   if (!conflict) return { display: x, verdict: '欄の記載（メモと矛盾なし）', inferred };
+
+  // メモに日付がない場合は、いつの記録か分からないので欄の記載を優先する
+  if (!inferred.date) return { display: x, verdict: '欄の記載（メモは日付なしのため参考）', inferred };
 
   const xSinceDate = parseYmd_(p.xSince);
   if (xSinceDate && inferred.date && xSinceDate.getTime() >= inferred.date.getTime()) {
