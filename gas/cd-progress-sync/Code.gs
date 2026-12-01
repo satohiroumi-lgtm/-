@@ -6,7 +6,7 @@
  * を見出し名で探して読み取り、CDインターン生連携シートに反映する。
  *
  * 反映先：
- *   ・学生進捗管理 …… A列に学生名、D列に「・企業名（フェーズ）」を自動記入
+ *   ・学生進捗管理 …… A列に学生名、D列に「・企業名（フェーズ）」、F列に各社の所感メモを自動記入
  *   ・選考状況一覧（自動） …… 学生×企業ごとの詳細（判定根拠・最新メモ）
  *
  * ※CD生がスクリプトを書き換えられないよう、連携シートに紐づけず
@@ -37,6 +37,8 @@ const CONFIG = {
   PROGRESS_FIRST_DATA_ROW: 2, // 学生進捗管理のデータ開始行
   PROGRESS_NAME_COL: 1,       // A列：対象学生名
   PROGRESS_STATUS_COL: 4,     // D列：選考進捗企業名一覧
+  PROGRESS_MEMO_COL: 6,       // F列：回収情報 ← 各社の所感メモ
+  CELL_MAX: 45000,            // セルの文字数上限(50,000)に対する安全値
 
   MEMO_SNIPPET_MAX: 500,      // 一覧タブに載せる最新メモの最大文字数
   TIMEZONE: 'Asia/Tokyo',
@@ -419,6 +421,16 @@ function writeProgress_(ss, details) {
     .sort((a, b) => rankOf(b) - rankOf(a))
     .map(d => '・' + d.company + '（' + d.judged.display + '）')
     .join('\n');
+  // F列：各社の所感メモを「【企業名】」見出し付きで並べる（D列と同じ順）
+  const memoOf = name => {
+    const s = byStudent[name]
+      .slice()
+      .sort((a, b) => rankOf(b) - rankOf(a))
+      .filter(d => d.memo)
+      .map(d => '【' + d.company + '】\n' + d.memo)
+      .join('\n\n');
+    return s.length > CONFIG.CELL_MAX ? s.slice(0, CONFIG.CELL_MAX) + '\n…（文字数上限のため省略）' : s;
+  };
 
   const first = CONFIG.PROGRESS_FIRST_DATA_ROW;
   const last = sheet.getLastRow();
@@ -430,6 +442,7 @@ function writeProgress_(ss, details) {
   names.forEach((n, i) => {
     if (!n || !byStudent[n]) return;
     sheet.getRange(first + i, CONFIG.PROGRESS_STATUS_COL).setValue(textOf(n));
+    sheet.getRange(first + i, CONFIG.PROGRESS_MEMO_COL).setValue(memoOf(n));
     done[n] = true;
   });
 
@@ -439,11 +452,12 @@ function writeProgress_(ss, details) {
     // A列の最終記入行の次から追加
     let appendRow = first;
     for (let i = names.length - 1; i >= 0; i--) { if (names[i]) { appendRow = first + i + 1; break; } }
-    const width = CONFIG.PROGRESS_STATUS_COL;
+    const width = Math.max(CONFIG.PROGRESS_STATUS_COL, CONFIG.PROGRESS_MEMO_COL);
     const block = toAdd.map(n => {
       const row = new Array(width).fill('');
       row[CONFIG.PROGRESS_NAME_COL - 1] = n;
       row[CONFIG.PROGRESS_STATUS_COL - 1] = textOf(n);
+      row[CONFIG.PROGRESS_MEMO_COL - 1] = memoOf(n);
       return row;
     });
     // 追加先に何か書かれていないか確認してから書く
