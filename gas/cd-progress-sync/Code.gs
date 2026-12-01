@@ -155,8 +155,9 @@ function syncAll() {
   });
 
   // ---- 4. 書き込み（シートへの書き込みが成功してから記録を保存する） ----
+  const prevStudents = readPrevDetailStudents_(ss); // 前回、自動反映の対象だった学生
   writeDetail_(ss, details, now);
-  writeProgress_(ss, details, today);
+  writeProgress_(ss, details, today, prevStudents);
   writeState_(stateSheet, state);
 }
 
@@ -232,10 +233,10 @@ function companyNameFromTitle(title) {
 const STAGES = [
   { rank: 10, label: '面談', re: /カジュアル面談|面談/ },
   { rank: 20, label: '説明会', re: /説明会/ },
-  { rank: 30, label: '1次面接', re: /(?:1|１|一)次/ },
+  { rank: 30, label: '1次面接', re: /(?:1|１|一)次(?!確認)/ },
   { rank: 40, label: '責任者面接', re: /責任者面接|部長面接|部門面接|人事面接/ },
-  { rank: 50, label: '2次面接', re: /(?:2|２|二)次/ },
-  { rank: 60, label: '3次面接', re: /(?:3|３|三)次/ },
+  { rank: 50, label: '2次面接', re: /(?:2|２|二)次(?!確認)/ },
+  { rank: 60, label: '3次面接', re: /(?:3|３|三)次(?!確認)/ },
   { rank: 70, label: '役員面接', re: /役員面接/ },
   { rank: 80, label: '最終面接', re: /最終/ },
   { rank: 90, label: '内定', re: /内々?定/ },
@@ -250,7 +251,8 @@ const NEGATIVES = [
 function classifyText(text, otherCompanyNames) {
   if (!text) return null;
   const names = (otherCompanyNames || []).filter(n => n);
-  const lines = [];
+  const lines = [];    // 段階の判定に使う行
+  const negLines = []; // 辞退・お見送りの判定に使う行
   let inOtherCompany = false;
   String(text).split(/\r?\n/).forEach(l => {
     if (!l.trim()) { inOtherCompany = false; return; } // 空行で「他社の話」終了
@@ -261,16 +263,23 @@ function classifyText(text, otherCompanyNames) {
       return; // 他社名を含む行は判定に使わない
     }
     if (inOtherCompany) return;
-    // 「今月最終は難しい」のように実現していない話は段階判定に使わない
-    if (/難しい|厳しい|未定|なさそう/.test(l)) return;
+    // 他社の内定・選考の話（「東京海上日動システムズより内々定」など）
+    if (/他社|より内々?定|から内々?定/.test(l)) return;
+    // 仮定の話（「内定をいただけた場合」など）
+    if (/場合|もし/.test(l)) return;
+    negLines.push(l);
+    // 段階の判定では、実現していない話・希望・未実施の話も除く
+    //   「今月最終は難しい」「最終面接まで行きたい」「最終まで狙っている」「面談組めていない」
+    if (/難しい|厳しい|未定|なさそう|たい|狙|目指|ていない|ておらず|できず|不参加|欠席/.test(l)) return;
     lines.push(l);
   });
-  const body = lines.join('\n');
-  if (!body) return null;
+  if (!negLines.length) return null;
 
-  const neg = NEGATIVES.find(n => n.re.test(body));
+  const negBody = negLines.join('\n');
+  const neg = NEGATIVES.find(n => n.re.test(negBody));
   if (neg) return { rank: -1, label: neg.label };
 
+  const body = lines.join('\n');
   let best = null;
   STAGES.forEach(s => {
     if (!s.re.test(body)) return;
@@ -285,6 +294,7 @@ function classifyText(text, otherCompanyNames) {
   if (best.rank < 90) {
     if (/合格|通過/.test(after)) label += '通過';
     else if (/予定|待ち|セット|調整/.test(after)) label += '予定';
+    else if (/促し|案内/.test(line)) label += '案内中';
   }
   return { rank: best.rank, label };
 }
@@ -422,7 +432,7 @@ function writeDetail_(ss, details, now) {
   if (rows.length) sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
 }
 
-function writeProgress_(ss, details, today) {
+function writeProgress_(ss, details, today, prevStudents) {
   const sheet = ss.getSheetByName(CONFIG.PROGRESS_TAB);
   if (!sheet) throw new Error('「' + CONFIG.PROGRESS_TAB + '」タブがありません');
 
@@ -466,7 +476,12 @@ function writeProgress_(ss, details, today) {
 
   const done = {};
   names.forEach((n, i) => {
-    if (!n || !byStudent[n]) return;
+    if (!n) return;
+    if (!byStudent[n]) {
+      // 前回は自動反映していたが、今回は対象外になった学生 → D列だけ空にする（F列の記録は残す）
+      if (prevStudents && prevStudents[n]) sheet.getRange(first + i, CONFIG.PROGRESS_STATUS_COL).clearContent();
+      return;
+    }
     sheet.getRange(first + i, CONFIG.PROGRESS_STATUS_COL).setValue(textOf(n));
     const memoCell = sheet.getRange(first + i, CONFIG.PROGRESS_MEMO_COL);
     const merged = prependMemo(n, String(memoCell.getValue() || ''));
@@ -508,6 +523,14 @@ function backupProgressOnce_(ss, sheet) {
 // ============================================================
 // 補助
 // ============================================================
+
+function readPrevDetailStudents_(ss) {
+  const sheet = ss.getSheetByName(CONFIG.DETAIL_TAB);
+  const set = {};
+  if (!sheet || sheet.getLastRow() < 2) return set;
+  sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues().forEach(r => { if (r[0]) set[normName(r[0])] = true; });
+  return set;
+}
 
 function getOrCreateDetailSheet_(ss) {
   let sheet = ss.getSheetByName(CONFIG.DETAIL_TAB);
