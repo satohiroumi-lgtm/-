@@ -106,7 +106,11 @@ function syncAll() {
       // 「⭐【選考管理】イベント接触学生」のように前後に文字が付いていても拾う
       const sheet = src.getSheetByName(CONFIG.SOURCE_TAB)
         || src.getSheets().find(sh => sh.getName().indexOf(CONFIG.SOURCE_TAB) !== -1);
-      if (!sheet) throw new Error('タブ「' + CONFIG.SOURCE_TAB + '」が見つかりません');
+      if (!sheet) {
+        // イベント未出展（スカウト・個別送客のみ）の会社は対象外としてスキップ
+        results.push(['対象外：イベント接触学生タブなし', now]);
+        return;
+      }
       const values = sheet.getDataRange().getDisplayValues();
       const parsed = parseSourceValues(values);
       companies.push({ companyName, rows: parsed.rows });
