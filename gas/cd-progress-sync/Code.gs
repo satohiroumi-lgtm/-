@@ -447,11 +447,21 @@ function writeProgress_(ss, details, today, prevStudents) {
     const c = classifyText(d.phase, []) || (d.judged.inferred && d.judged.inferred.cls);
     return c ? c.rank : 0;
   };
-  const textOf = name => byStudent[name]
-    .slice()
-    .sort((a, b) => rankOf(b) - rankOf(a))
-    .map(d => '・' + d.company + '（' + d.judged.display + '）')
-    .join('\n');
+  // 辞退・お見送りが確定している企業はD列に出さない（⚠要確認は進んでいる可能性があるので出す）
+  const isClosed = d => {
+    if (d.judged.verdict === '食い違い') return false;
+    const c = d.phase ? classifyText(d.phase, []) : (d.judged.inferred && d.judged.inferred.cls);
+    return !!c && c.rank === -1;
+  };
+  const textOf = name => {
+    const open = byStudent[name].filter(d => !isClosed(d));
+    if (!open.length) return '進行中の選考なし';
+    return open
+      .slice()
+      .sort((a, b) => rankOf(b) - rankOf(a))
+      .map(d => '・' + d.company + '（' + d.judged.display + '）')
+      .join('\n');
+  };
   // F列：所感メモが変わった企業だけ「■日付 更新【企業名】」を付けて、既存の記録の上に追記する（消さない）
   const memoEntriesOf = name => byStudent[name]
     .slice()
