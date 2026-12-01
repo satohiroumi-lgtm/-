@@ -55,7 +55,7 @@ function setup() {
   let list = ss.getSheetByName(CONFIG.LIST_TAB);
   if (!list) {
     list = ss.insertSheet(CONFIG.LIST_TAB);
-    list.getRange(1, 1, 1, 4).setValues([['企業名（空欄ならファイル名から自動）', '個社シートURL', '最終取得結果', '最終取得日時']])
+    list.getRange(1, 1, 1, 4).setValues([['企業名（空欄なら実行時に自動入力）', '個社シートURL', '最終取得結果', '最終取得日時']])
       .setFontWeight('bold').setBackground('#d9ead3');
     list.setFrozenRows(1);
     list.setColumnWidth(1, 220);
@@ -94,12 +94,14 @@ function syncAll() {
   // ---- 1. 個社シートの読み取り ----
   const companies = [];
   const results = [];
-  listValues.forEach(([nameCell, url]) => {
+  const nameCol = listValues.map(r => [r[0]]); // A列：空欄なら社名を自動で書き込む
+  listValues.forEach(([nameCell, url], idx) => {
     url = String(url || '').trim();
     if (!url) { results.push(['', '']); return; }
     try {
       const src = SpreadsheetApp.openByUrl(url);
       const companyName = String(nameCell || '').trim() || companyNameFromTitle(src.getName());
+      nameCol[idx] = [companyName];
       const sheet = src.getSheetByName(CONFIG.SOURCE_TAB);
       if (!sheet) throw new Error('タブ「' + CONFIG.SOURCE_TAB + '」が見つかりません');
       const values = sheet.getDataRange().getDisplayValues();
@@ -114,6 +116,7 @@ function syncAll() {
     }
   });
   if (results.length) listSheet.getRange(2, 3, results.length, 2).setValues(results);
+  if (nameCol.length) listSheet.getRange(2, 1, nameCol.length, 1).setValues(nameCol);
 
   const otherCompanyNames = companies.map(c => c.companyName);
 
