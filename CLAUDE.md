@@ -83,8 +83,8 @@
 | R4 | 学生側の課題整理 | 調査担当 | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 完了 |
 | R5 | ヒアリング質問票 | 調査担当 | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
 | R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | PM | — | `docs/research/R6-interview-notes.md` | 保留（相手の当てなし） |
-| R6' | R6の代替：公開されている人事・学生の生の声の収集 | 調査担当 | — | `docs/research/R6-public-voices.md` | 進行中 |
-| R7 | 調査まとめ・「別の売り方」候補2〜3案 | 調査担当 | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
+| R6' | R6の代替：公開されている人事・学生の生の声の収集 | 調査担当 | — | `docs/research/R6-public-voices.md` | 完了 |
+| R7 | 調査まとめ・「別の売り方」候補2〜3案 | 調査担当 | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 進行中 |
 
 R1・R3・R4・R5は並行して実行できる。R7はR1〜R5とR6'（またはR6）の完了後に実行する。
 
