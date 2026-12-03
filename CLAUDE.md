@@ -21,12 +21,43 @@
 
 ---
 
-## 2. 役割分担
+## 2. チーム体制
 
-| 担当 | 役割 |
-|---|---|
-| 本人 | 方針の最終決定、人事・学生へのヒアリング、検証相手への依頼 |
-| Claude Code | 方針を決める会話、調査・文書作成・設計・開発の実行、**このファイルの更新** |
+1つのチーム・1つのプロジェクトとして進める。**PMは本人**。PMが「誰に何を伝えればよいか」が分かることを最優先にする。
+
+```
+            PM（本人）
+               │  指示・判断・承認
+               ▼
+        進行管理（Claude Code本体）
+          │        │        │
+          ▼        ▼        ▼
+       調査担当   設計担当   開発担当
+```
+
+| 担当 | 実体 | 担当すること | 成果物の置き場所 |
+|---|---|---|---|
+| **PM** | 本人 | 方針・優先順位の決定、各判断ポイントでの承認、ヒアリングと検証相手への依頼（人と会う仕事） | `docs/research/R6-interview-notes.md` |
+| **進行管理** | Claude Code本体（PMと会話している窓口） | PMの指示を各担当に割り振る、成果物の確認、PMへの報告と質問、**このファイルの更新**、git管理 | `CLAUDE.md` |
+| **調査担当** | サブエージェント `researcher`（`.claude/agents/researcher.md`） | 市場・競合・BM調査、人事と学生の課題整理、ヒアリング質問票、調査まとめ、検証結果の分析（R1〜R7、V1・V3） | `docs/research/` |
+| **設計担当** | サブエージェント `designer`（`.claude/agents/designer.md`） | MVP仕様、AI方針（モデル選定・自律の範囲）、画面構成、データ構造（D1〜D3） | `docs/superpowers/specs/` |
+| **開発担当** | サブエージェント `developer`（`.claude/agents/developer.md`） | MVPの実装とテスト、動作確認（S1〜S3） | `dr/` |
+
+### 伝え方のルール
+
+- PMは**進行管理に話しかけるだけでよい**。「調査担当に〇〇を調べさせて」「設計担当に〇〇を伝えて」のように担当名を付けると、その担当に確実に渡る。担当名がなければ進行管理が振り分ける。
+- 担当どうしは直接やりとりしない。**成果物ファイルを通じて受け渡す**（調査 → 設計 → 開発）。
+- 各担当は、自分の担当範囲の外で判断が必要になったら、勝手に決めず成果物の末尾「確認したい点」に書く。進行管理がそれをPMへの質問にまとめる。
+- 方針の決定（BM・売り方・MVP仕様・AI方針）は**必ずPMの承認**を得る。
+
+### PMへの報告の形
+
+進行管理は、各担当の作業が終わるたびに次の形でPMに報告する。
+
+1. 誰が何を終えたか（担当名・タスクID）
+2. 要点（3〜5行）
+3. PMに判断してほしいこと（あれば、選択肢と推奨を添えて）
+4. 次に誰が何をするか
 
 ---
 
@@ -45,14 +76,14 @@
 
 ### 調査タスク（①）
 
-| ID | 内容 | 担当 | 指示書 | 成果物 | 状態 |
+| ID | 内容 | 担当 | 作業指示 | 成果物 | 状態 |
 |---|---|---|---|---|---|
-| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | Claude Code | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 未着手 |
-| R3 | 人事側の課題整理 | Claude Code | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 未着手 |
-| R4 | 学生側の課題整理 | Claude Code | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 未着手 |
-| R5 | ヒアリング質問票 | Claude Code | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
-| R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | 本人 | — | `docs/research/R6-interview-notes.md` | 未着手 |
-| R7 | 調査まとめ・「別の売り方」候補2〜3案 | Claude Code | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
+| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | 調査担当 | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 進行中 |
+| R3 | 人事側の課題整理 | 調査担当 | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 進行中 |
+| R4 | 学生側の課題整理 | 調査担当 | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 進行中 |
+| R5 | ヒアリング質問票 | 調査担当 | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
+| R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | PM | — | `docs/research/R6-interview-notes.md` | 未着手 |
+| R7 | 調査まとめ・「別の売り方」候補2〜3案 | 調査担当 | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
 
 R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実行する。
 
@@ -78,6 +109,7 @@ R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実
 | 2026-11-30 | 進め方はB案（調査1週・設計3日・開発2週強・検証数日） | 1人・1か月で、調査に基づく方針と動くMVPを両立するため |
 | 2026-11-30 | 実行はすべてCodex、Claude Codeは窓口 | 本人の希望（12/3に取り消し） |
 | 2026-12-03 | Codexは使わず、調査・開発の実行もすべてClaude Codeで行う | 本人の希望 |
+| 2026-12-03 | PM（本人）＋進行管理・調査担当・設計担当・開発担当のチーム体制にする | 誰に何を伝えるかを分かりやすくするため |
 | 2026-11-30 | 外部AIは使わず、公開モデルを自分の環境で動かす（MVP段階） | 1か月で自前モデルの開発は不可能なため |
 | 2026-11-30 | DRは同リポジトリの別フォルダ（例：`dr/`）で作る | 既存のShukatsuTypeと混ぜないため（Claude Code案） |
 
