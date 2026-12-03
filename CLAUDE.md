@@ -35,7 +35,7 @@
 | 期間 | フェーズ | 状態 | 判断ポイント |
 |---|---|---|---|
 | 11/30〜12/1 | 準備（計画・指示書） | ✅ 完了 | 計画承認済み |
-| 12/1〜12/7 | ① 調査 | ⏳ 未着手 | **12/7：BM確定、売り方の方向性を決める** |
+| 12/1〜12/7 | ① 調査 | ⏳ 進行中 | **12/7：BM確定、売り方の方向性を決める** |
 | 12/8〜12/10 | ② 設計 | 未着手 | **12/10：MVP仕様を承認** |
 | 12/11〜12/22 | ③ 開発（S1土台 → S2スカウト → S3やりとり → 予備） | 未着手 | 各区切りで動作確認 |
 | 12/23〜12/26 | ④ 検証（人事1〜2名） | 未着手 | 方針の継続・修正 |
@@ -50,7 +50,7 @@
 | R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | Claude Code | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 未着手 |
 | R3 | 人事側の課題整理 | Claude Code | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 未着手 |
 | R4 | 学生側の課題整理 | Claude Code | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 未着手 |
-| R5 | ヒアリング質問票 | Claude Code | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 未着手 |
+| R5 | ヒアリング質問票 | Claude Code | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
 | R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | 本人 | — | `docs/research/R6-interview-notes.md` | 未着手 |
 | R7 | 調査まとめ・「別の売り方」候補2〜3案 | Claude Code | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
 
