@@ -79,7 +79,7 @@
 | ID | 内容 | 担当 | 作業指示 | 成果物 | 状態 |
 |---|---|---|---|---|---|
 | R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | 調査担当 | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 進行中 |
-| R3 | 人事側の課題整理 | 調査担当 | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 進行中 |
+| R3 | 人事側の課題整理 | 調査担当 | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 完了 |
 | R4 | 学生側の課題整理 | 調査担当 | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 完了 |
 | R5 | ヒアリング質問票 | 調査担当 | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
 | R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | PM | — | `docs/research/R6-interview-notes.md` | 未着手 |
