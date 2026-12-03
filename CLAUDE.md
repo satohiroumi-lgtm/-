@@ -78,14 +78,15 @@
 
 | ID | 内容 | 担当 | 作業指示 | 成果物 | 状態 |
 |---|---|---|---|---|---|
-| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | 調査担当 | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 進行中 |
+| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | 調査担当 | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 完了 |
 | R3 | 人事側の課題整理 | 調査担当 | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 完了 |
 | R4 | 学生側の課題整理 | 調査担当 | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 完了 |
 | R5 | ヒアリング質問票 | 調査担当 | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 完了 |
-| R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | PM | — | `docs/research/R6-interview-notes.md` | 未着手 |
+| R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | PM | — | `docs/research/R6-interview-notes.md` | 保留（相手の当てなし） |
+| R6' | R6の代替：公開されている人事・学生の生の声の収集 | 調査担当 | — | `docs/research/R6-public-voices.md` | 進行中 |
 | R7 | 調査まとめ・「別の売り方」候補2〜3案 | 調査担当 | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
 
-R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実行する。
+R1・R3・R4・R5は並行して実行できる。R7はR1〜R5とR6'（またはR6）の完了後に実行する。
 
 ---
 
@@ -109,6 +110,7 @@ R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実
 | 2026-11-30 | 進め方はB案（調査1週・設計3日・開発2週強・検証数日） | 1人・1か月で、調査に基づく方針と動くMVPを両立するため |
 | 2026-11-30 | 実行はすべてCodex、Claude Codeは窓口 | 本人の希望（12/3に取り消し） |
 | 2026-12-03 | Codexは使わず、調査・開発の実行もすべてClaude Codeで行う | 本人の希望 |
+| 2026-12-03 | ヒアリング相手の当てがないため、R6は公開されている生の声の収集（R6'）で代替する。検証（12/23〜26）の相手探しは別途必要 | PMにヒアリング相手の当てがないため |
 | 2026-12-03 | PM（本人）＋進行管理・調査担当・設計担当・開発担当のチーム体制にする | 誰に何を伝えるかを分かりやすくするため |
 | 2026-11-30 | 外部AIは使わず、公開モデルを自分の環境で動かす（MVP段階） | 1か月で自前モデルの開発は不可能なため |
 | 2026-11-30 | DRは同リポジトリの別フォルダ（例：`dr/`）で作る | 既存のShukatsuTypeと混ぜないため（Claude Code案） |
