@@ -2,7 +2,7 @@
 
 このファイルはプロジェクトの**中心文書**です。方向性・開発ステップ・決定事項はすべてここに集約し、調査や開発で決まったことがあれば**必ずこのファイルを更新**します。
 
-> Claude Code（窓口）と Codex（実行担当）の両方がこのファイルを最初に読みます。
+> Claude Code は作業の前に必ずこのファイルを読みます。
 
 ---
 
@@ -26,8 +26,7 @@
 | 担当 | 役割 |
 |---|---|
 | 本人 | 方針の最終決定、人事・学生へのヒアリング、検証相手への依頼 |
-| Claude Code | 窓口。方針を決める会話、Codex向け指示書の作成、成果物の確認、**このファイルの更新** |
-| Codex | 実行担当。調査・文書作成・設計作業・開発のすべて |
+| Claude Code | 方針を決める会話、調査・文書作成・設計・開発の実行、**このファイルの更新** |
 
 ---
 
@@ -48,12 +47,12 @@
 
 | ID | 内容 | 担当 | 指示書 | 成果物 | 状態 |
 |---|---|---|---|---|---|
-| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | Codex | `docs/codex/R1-competitors.md` | `docs/research/R1-competitors.md` | 未着手 |
-| R3 | 人事側の課題整理 | Codex | `docs/codex/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 未着手 |
-| R4 | 学生側の課題整理 | Codex | `docs/codex/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 未着手 |
-| R5 | ヒアリング質問票 | Codex | `docs/codex/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 未着手 |
+| R1+R2 | 競合の料金・売り方・収益構造 ＋ BM候補選定 | Claude Code | `docs/tasks/R1-competitors.md` | `docs/research/R1-competitors.md` | 未着手 |
+| R3 | 人事側の課題整理 | Claude Code | `docs/tasks/R3-hr-pains.md` | `docs/research/R3-hr-pains.md` | 未着手 |
+| R4 | 学生側の課題整理 | Claude Code | `docs/tasks/R4-student-pains.md` | `docs/research/R4-student-pains.md` | 未着手 |
+| R5 | ヒアリング質問票 | Claude Code | `docs/tasks/R5-interview-guide.md` | `docs/research/R5-interview-guide.md` | 未着手 |
 | R6 | ヒアリング実施（人事2〜3名・学生2〜3名）＋検証協力の依頼 | 本人 | — | `docs/research/R6-interview-notes.md` | 未着手 |
-| R7 | 調査まとめ・「別の売り方」候補2〜3案 | Codex | `docs/codex/R7-summary.md` | `docs/research/summary.md` | 未着手 |
+| R7 | 調査まとめ・「別の売り方」候補2〜3案 | Claude Code | `docs/tasks/R7-summary.md` | `docs/research/summary.md` | 未着手 |
 
 R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実行する。
 
@@ -77,7 +76,8 @@ R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実
 |---|---|---|
 | 2026-11-30 | Beyond-cafeとは切り離した別プロダクトにする | イベント型商材と競合させないため |
 | 2026-11-30 | 進め方はB案（調査1週・設計3日・開発2週強・検証数日） | 1人・1か月で、調査に基づく方針と動くMVPを両立するため |
-| 2026-11-30 | 実行はすべてCodex、Claude Codeは窓口 | 本人の希望 |
+| 2026-11-30 | 実行はすべてCodex、Claude Codeは窓口 | 本人の希望（12/3に取り消し） |
+| 2026-12-03 | Codexは使わず、調査・開発の実行もすべてClaude Codeで行う | 本人の希望 |
 | 2026-11-30 | 外部AIは使わず、公開モデルを自分の環境で動かす（MVP段階） | 1か月で自前モデルの開発は不可能なため |
 | 2026-11-30 | DRは同リポジトリの別フォルダ（例：`dr/`）で作る | 既存のShukatsuTypeと混ぜないため（Claude Code案） |
 
@@ -88,7 +88,7 @@ R1・R3・R4・R5は並行して実行できる。R7はR1〜R6の完了後に実
 - 既存アプリ：**ShukatsuType**（就活タイプ診断＋学生管理画面、`src/` 以下、Vite + React + TypeScript + Supabase）。**DRとは別物。調査・設計フェーズでは触らない。**
 - DR関連の文書：
   - `docs/superpowers/specs/` — 計画・仕様
-  - `docs/codex/` — Codex向け指示書
+  - `docs/tasks/` — 各タスクの作業指示
   - `docs/research/` — 調査成果物
 - DRのコード：`dr/`（開発フェーズで作成）
 - 文書はすべて日本語で書く。
